@@ -1,5 +1,8 @@
 # Receipts – changelog
 
+## 2026-12-29.3
+- Calendar tab: a month at a time, marking the days items were bought and the days guarantees end; tap a day for its receipts, and jump to the next guarantee to end
+
 ## 2026-12-29.2
 - Specification and price on each receipt, included in the CSV export and backups; search also looks in the specification
 

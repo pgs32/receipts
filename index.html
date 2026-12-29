@@ -52,6 +52,14 @@ label.tick{display:flex;gap:10px;align-items:center;font-size:.95rem;color:var(-
 .ph{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ph img{width:70px;height:86px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none}
 .ph div{flex:1;display:flex;flex-wrap:wrap;gap:6px}.ph .btn{padding:9px 10px;font-size:.85rem}
 .banner{background:#fde9c8;border:1px solid #e8c58a;border-radius:12px;padding:10px;margin-bottom:10px;font-size:.9rem}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cal>span{text-align:center;font-size:.72rem;font-weight:700;color:var(--muted);padding:2px 0}
+.cal button{min-width:0;height:50px;border:1px solid transparent;border-radius:9px;background:none;padding:4px 0;font-size:.92rem;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cal button.has{background:var(--chip);font-weight:700}.cal button.now{border-color:var(--acc)}.cal button.sel{background:var(--acc);color:#fff}
+.dots{display:flex;gap:4px;height:10px;align-items:center}.dots i,.key i{display:inline-block;width:9px;height:9px;background:var(--acc);border-radius:50%}
+.dots i.e,.key i.e{border-radius:2px;background:var(--green)}.dots i.x,.key i.x{border-radius:2px;background:var(--red)}.sel .dots i{box-shadow:0 0 0 1.5px #fff}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.76rem;color:var(--muted);margin-top:8px}
+.cn{display:flex;align-items:center;gap:8px;margin-bottom:8px}.cn b{flex:1;text-align:center;font-size:1.05rem}.cn .btn{padding:8px 16px;font-size:1.1rem}
+.ce{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0}.ce:first-of-type{border-top:0}.ce>span:first-child{width:54px;flex:none;font-weight:700;font-size:.85rem}.ce>span:last-child{min-width:0;flex:1;overflow-wrap:anywhere}
 .empty{text-align:center;padding:40px 10px;color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2e2a22;color:#fff;padding:10px 16px;border-radius:10px;z-index:90;font-size:.9rem;max-width:90vw;text-align:center}
 .ov{position:fixed;inset:0;z-index:60;background:#1c211f;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -68,10 +76,10 @@ label.tick{display:flex;gap:10px;align-items:center;font-size:.95rem;color:var(-
 <body>
 <header id="hdr"></header>
 <main id="main"></main>
-<nav><a href="#list" data-t="list"><span>🧾</span>Receipts</a><a href="#data" data-t="data"><span>💾</span>Data</a></nav>
+<nav><a href="#list" data-t="list"><span>🧾</span>Receipts</a><a href="#cal" data-t="cal"><span>📅</span>Calendar</a><a href="#data" data-t="data"><span>💾</span>Data</a></nav>
 <script>
 'use strict';
-const VERSION = '2026-12-29.2';
+const VERSION = '2026-12-29.3';
 const $ = s => document.querySelector(s), main = $('#main');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -124,8 +132,8 @@ function render() {
   if (stay) { stay = false; return; }
   if (dirty && h !== lastHash) { if (!confirm('Leave without saving this receipt?')) { stay = true; go(lastHash); return; } dirty = false; draft = null; }
   const moved = h !== lastHash; lastHash = h; urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (v === 'data' ? 'data' : 'list')));
-  ({ list: viewList, view: viewOne, edit: viewEdit, data: viewData }[v] || viewList)(id);
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (v === 'data' || v === 'cal' ? v : 'list')));
+  ({ list: viewList, view: viewOne, edit: viewEdit, cal: viewCal, data: viewData }[v] || viewList)(id);
   if (moved) window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', render);
@@ -291,6 +299,28 @@ async function peApply() {
   o.getContext('2d').drawImage(p.cv, Math.round(c.x * W), Math.round(c.y * H), o.width, o.height, 0, 0, o.width, o.height);
   try { p.out = await toBlob(o, .9); } catch (e) { toast(e.message); } if (pe === p) closeOv();
 }
+
+/* ---------- calendar: days bought and days guarantees end ---------- */
+let calM = '', calD = '';
+function calEvents() {
+  return R.flatMap(r => { const g = guar(r), l = [{ d: r.date, k: 'b', r }]; if (g.end && r.term !== 'life') l.push({ d: g.end, k: g.s === 'in' ? 'e' : 'x', r }); return l; });
+}
+function viewCal() {
+  setHeader('Calendar', { actions: [['Today', "calGo('')"]] });
+  if (!calM) calM = today().slice(0, 7);
+  const [y, m] = calM.split('-').map(Number), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate(), all = calEvents(), ev = all.filter(e => e.d.startsWith(calM)), t = today();
+  const name = new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), word = { b: 'Bought', e: 'Guarantee ends', x: 'Guarantee ended' };
+  const show = (calD ? ev.filter(e => e.d === calD) : ev).sort((a, b) => a.d.localeCompare(b.d) || a.r.item.localeCompare(b.r.item));
+  const next = all.filter(e => e.k === 'e' && e.d >= t).sort((a, b) => a.d.localeCompare(b.d))[0];
+  const cells = Array.from({ length: n }, (_, i) => { const d = calM + '-' + pad(i + 1), l = ev.filter(e => e.d === d), ks = ['b', 'e', 'x'].filter(k => l.some(e => e.k === k));
+    return `<button class="${l.length ? 'has' : ''}${d === t ? ' now' : ''}${d === calD ? ' sel' : ''}" aria-pressed="${d === calD}" aria-label="${fmtD(d)}${l.length ? ': ' + esc(l.map(e => word[e.k] + ' ' + e.r.item).join(', ')) : ''}" onclick="calD=calD==='${d}'?'':'${d}';viewCal()">${i + 1}<span class="dots">${ks.map(k => `<i class="${k}"></i>`).join('')}</span></button>`; }).join('');
+  main.innerHTML = `<div class="card"><div class="cn"><button class="btn" onclick="calGo(-1)" aria-label="Previous month">‹</button><b>${name}</b><button class="btn" onclick="calGo(1)" aria-label="Next month">›</button></div>
+      <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span>${d}</span>`).join('')}${'<div></div>'.repeat(lead)}${cells}</div>
+      <div class="key"><span><i></i> Bought</span><span><i class="e"></i> Guarantee ends</span><span><i class="x"></i> Guarantee ended</span></div></div>
+    <div class="card"><h3>${calD ? fmtD(calD) : name}</h3>${show.map(e => `<button class="ce" onclick="go('view/${e.r.id}')"><span>${parseDay(e.d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span><span><b>${esc(e.r.item)}</b>${e.r.vendor ? ` <span class="muted">${esc(e.r.vendor)}</span>` : ''}<br><span class="g ${e.k === 'e' ? 'g-in' : e.k === 'x' ? 'g-out' : ''}" style="margin-top:2px">${word[e.k]}</span></span></button>`).join('') || `<p class="muted" style="margin:0">Nothing ${calD ? 'on this day' : 'this month'}.</p>`}</div>
+    ${next ? `<button class="btn block" onclick="calD='${next.d}';calM='${next.d.slice(0, 7)}';viewCal()">Next guarantee to end: ${esc(next.r.item)}, ${fmtD(next.d)}</button>` : ''}`;
+}
+function calGo(n) { calD = ''; if (!n) calM = ''; else { const [y, m] = calM.split('-').map(Number); calM = isoDay(new Date(y, m - 1 + n, 1)).slice(0, 7); } viewCal(); }
 
 /* ---------- data ---------- */
 async function viewData() {
