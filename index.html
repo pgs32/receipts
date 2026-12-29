@@ -30,7 +30,8 @@ h2{font-size:1.3rem;margin:0 0 2px;overflow-wrap:anywhere}h3{font-size:1rem;marg
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}.btn.danger{background:#fff;border-color:var(--red);color:var(--red)}
 .btn.block{display:flex;width:100%}.btn:disabled{opacity:.45}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mt{margin-top:8px}
-input,select{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:44px}
+input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:44px}
+textarea{min-height:84px;resize:vertical}.spec{white-space:pre-wrap}
 label{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 4px;font-weight:600}
 label.tick{display:flex;gap:10px;align-items:center;font-size:.95rem;color:var(--ink);padding:6px 0}label.tick input{width:22px;height:22px;min-height:0;flex:none}
 .muted{color:var(--muted);font-size:.85rem}.center{text-align:center}.hint{font-size:.8rem;color:var(--muted);margin:6px 0 0}
@@ -70,7 +71,7 @@ label.tick{display:flex;gap:10px;align-items:center;font-size:.95rem;color:var(-
 <nav><a href="#list" data-t="list"><span>🧾</span>Receipts</a><a href="#data" data-t="data"><span>💾</span>Data</a></nav>
 <script>
 'use strict';
-const VERSION = '2026-12-29.1';
+const VERSION = '2026-12-29.2';
 const $ = s => document.querySelector(s), main = $('#main');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -79,6 +80,7 @@ const isoDay = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.
 const today = () => isoDay(new Date());
 const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmtD = s => s ? parseDay(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const gbp = v => v === '' || v == null ? '' : (+v).toLocaleString('en-GB', { style: 'currency', currency: 'GBP' });
 const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '');
 const opts = (l, sel) => l.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
 function toast(m, ms = 2400) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
@@ -135,7 +137,7 @@ function viewList() {
   const n = s => R.filter(r => guar(r).s === s).length;
   const old = R.length && (!lastBackup || Date.now() - new Date(lastBackup) > 30 * 864e5);
   main.innerHTML = `${old ? `<div class="banner">💾 ${lastBackup ? 'Last backup ' + fmtD(lastBackup.slice(0, 10)) + '.' : 'No backup yet.'} Your receipts are only on this phone. <a href="#data">Back up now</a></div>` : ''}
-    <input type="search" id="q" placeholder="Find by item or vendor…" aria-label="Find by item or vendor" value="${esc(ui.q)}" oninput="ui.q=this.value;listRows()">
+    <input type="search" id="q" placeholder="Find by item, vendor or specification…" aria-label="Find by item, vendor or specification" value="${esc(ui.q)}" oninput="ui.q=this.value;listRows()">
     <div class="seg">${[['all', 'All', R.length], ['in', 'In guarantee', n('in')], ['out', 'Expired', n('out')], ['none', 'None', n('none')]].map(([k, l, c]) => `<button class="${ui.filter === k ? 'on' : ''}" onclick="ui.filter='${k}';saveUi();viewList()">${l} ${c}</button>`).join('')}</div>
     <select aria-label="Sort by" onchange="ui.sort=this.value;saveUi();listRows()">${opts([['date-desc', 'Sort: date, newest first'], ['date-asc', 'Sort: date, oldest first'], ['guarantee', 'Sort: in guarantee first, ending soonest'], ['item', 'Sort: item A–Z']], ui.sort)}</select>
     <div id="rows" class="mt"></div>`;
@@ -144,12 +146,12 @@ function viewList() {
 function listRows() {
   if (!$('#rows')) return;
   const w = ui.q.toLowerCase().trim().split(/\s+/).filter(Boolean), rank = { in: 0, out: 1, none: 2 };
-  const l = R.map(r => ({ r, g: guar(r) })).filter(({ r, g }) => (ui.filter === 'all' || g.s === ui.filter) && w.every(x => (r.item + ' ' + r.vendor).toLowerCase().includes(x)));
+  const l = R.map(r => ({ r, g: guar(r) })).filter(({ r, g }) => (ui.filter === 'all' || g.s === ui.filter) && w.every(x => (r.item + ' ' + r.vendor + ' ' + (r.spec || '')).toLowerCase().includes(x)));
   const byDate = (a, b) => b.r.date.localeCompare(a.r.date) || a.r.item.localeCompare(b.r.item);
   l.sort({ 'date-desc': byDate, 'date-asc': (a, b) => -byDate(a, b), item: (a, b) => a.r.item.localeCompare(b.r.item) || byDate(a, b),
     guarantee: (a, b) => rank[a.g.s] - rank[b.g.s] || (a.g.s === 'in' ? a.g.end.localeCompare(b.g.end) : a.g.s === 'out' ? b.g.end.localeCompare(a.g.end) : 0) || byDate(a, b) }[ui.sort] || byDate);
   $('#rows').innerHTML = l.map(({ r, g }) => `<button class="card rc g-${g.s}" onclick="go('view/${r.id}')">${r.thumb ? `<img class="th" src="${r.thumb}" alt="">` : '<div class="th" aria-hidden="true">🧾</div>'}
-      <div><b>${esc(r.item)}</b><div class="muted">${[r.vendor && esc(r.vendor), fmtD(r.date)].filter(Boolean).join(' · ')}</div><span class="g g-${g.s}">${g.short}</span>
+      <div><b>${esc(r.item)}</b><div class="muted">${[r.vendor && esc(r.vendor), fmtD(r.date), gbp(r.price)].filter(Boolean).join(' · ')}</div><span class="g g-${g.s}">${g.short}</span>
       <div class="fl">${r.filed ? '🗂 Copy filed' + (r.where ? ': ' + esc(r.where) : '') : 'No copy filed'}</div></div></button>`).join('')
     || (R.length ? '<div class="empty">Nothing matches.</div>' : '<div class="empty">🧾<br>No receipts yet.<br><button class="btn primary mt" onclick="go(\'edit/new\')">＋ Add your first receipt</button></div>');
 }
@@ -160,7 +162,7 @@ async function viewOne(id) {
   setHeader('Receipt', { back: 1, actions: [['✏️ Edit', `go('edit/${id}')`]] });
   const g = guar(r);
   main.innerHTML = `<div class="card"><h2>${esc(r.item)}</h2><div class="gbox g-${g.s}">${g.short}${g.more ? `<small>${g.more}</small>` : ''}</div>
-      <dl class="res"><dt>Vendor</dt><dd>${esc(r.vendor) || '–'}</dd><dt>Date</dt><dd>${fmtD(r.date)}</dd><dt>Paper copy</dt><dd>${r.filed ? '🗂 Kept and filed' + (r.where ? '<br>' + esc(r.where) : '') : 'Not filed'}</dd></dl></div>
+      <dl class="res"><dt>Vendor</dt><dd>${esc(r.vendor) || '–'}</dd><dt>Date</dt><dd>${fmtD(r.date)}</dd><dt>Price</dt><dd>${gbp(r.price) || '–'}</dd>${r.spec ? `<dt>Specification</dt><dd class="spec">${esc(r.spec)}</dd>` : ''}<dt>Paper copy</dt><dd>${r.filed ? '🗂 Kept and filed' + (r.where ? '<br>' + esc(r.where) : '') : 'Not filed'}</dd></dl></div>
     <div id="phs"></div><button class="btn danger block" onclick="delOne('${id}')">🗑 Delete receipt</button>`;
   const ps = (await Promise.all(r.photos.map(getPhoto))).filter(Boolean); if (location.hash !== '#view/' + id || !$('#phs')) return;
   $('#phs').innerHTML = ps.map((p, i) => `<div class="card"><img class="big" src="${urlOf(p.blob)}" alt="Receipt photo ${i + 1}" onclick="zoom(this.src)">
@@ -190,12 +192,14 @@ async function viewEdit(id) {
   const ps = r ? (await Promise.all(r.photos.map(getPhoto))).filter(Boolean) : [];
   if (location.hash !== '#edit/' + id) return;
   draft = { id: isNew ? uid() : id, isNew, photos: ps };
-  const x = r || { item: '', vendor: '', date: today(), term: '', gEnd: '', filed: false, where: '' };
+  const x = r || { item: '', spec: '', price: '', vendor: '', date: today(), term: '', gEnd: '', filed: false, where: '' };
   main.innerHTML = `<div class="card"><h3>Photo of the receipt</h3><div id="dph"></div>
       <div class="grid2 mt"><button class="btn primary" onclick="$('#cam').click()">📷 Take photo</button><button class="btn" onclick="$('#gal').click()">🖼 Choose photo</button></div>
       <input type="file" id="cam" accept="image/*" capture="environment" hidden onchange="addPhotos(this)"><input type="file" id="gal" accept="image/*" multiple hidden onchange="addPhotos(this)"></div>
     <div class="card" oninput="dirty=true;gShow()">
       <label for="f_i" style="margin-top:0">Item *</label><input id="f_i" value="${esc(x.item)}" autocapitalize="sentences">
+      <label for="f_sp">Specification</label><textarea id="f_sp" placeholder="e.g. model, serial number, size, colour">${esc(x.spec || '')}</textarea>
+      <label for="f_p">Price (£)</label><input id="f_p" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(x.price ?? '')}">
       <label for="f_v">Vendor</label><input id="f_v" list="vl" value="${esc(x.vendor)}"><datalist id="vl">${[...new Set(R.map(y => y.vendor).filter(Boolean))].sort().map(v => `<option value="${esc(v)}">`).join('')}</datalist>
       <div class="grid2"><div><label for="f_d">Date bought *</label><input id="f_d" type="date" value="${x.date}"></div>
       <div><label for="f_g">Guarantee</label><select id="f_g">${opts(TERMS, x.term)}</select></div></div>
@@ -205,7 +209,7 @@ async function viewEdit(id) {
     <button class="btn primary block" onclick="saveOne()">💾 Save receipt</button>`;
   gShow(); drawDraft();
 }
-function form() { return { item: $('#f_i').value.trim(), vendor: $('#f_v').value.trim(), date: $('#f_d').value, term: $('#f_g').value, gEnd: $('#f_g').value === 'date' ? $('#f_e').value : '', filed: $('#f_f').checked, where: $('#f_f').checked ? $('#f_w').value.trim() : '' }; }
+function form() { const p = $('#f_p').value; return { item: $('#f_i').value.trim(), spec: $('#f_sp').value.trim(), price: p === '' ? '' : Math.round(+p * 100) / 100, vendor: $('#f_v').value.trim(), date: $('#f_d').value, term: $('#f_g').value, gEnd: $('#f_g').value === 'date' ? $('#f_e').value : '', filed: $('#f_f').checked, where: $('#f_f').checked ? $('#f_w').value.trim() : '' }; }
 function gShow() { const f = form(), g = guar(f); $('#f_eb').hidden = f.term !== 'date'; $('#f_wb').hidden = !f.filed; $('#f_s').innerHTML = g.s === 'none' ? '' : `<span class="g g-${g.s}">${g.short}</span>`; }
 function drawDraft() {
   $('#dph').innerHTML = draft.photos.map((p, i) => `<div class="ph"><img src="${urlOf(p.blob)}" alt="Photo ${i + 1}"><div><button class="btn" onclick="trimDraft('${p.id}')">✂️ Trim / rotate</button><button class="btn danger" onclick="dropDraft('${p.id}')">🗑 Remove</button></div></div>`).join('') || '<p class="muted" style="margin:0">No photo yet.</p>';
@@ -221,6 +225,7 @@ let saving = false;
 async function saveOne() {
   if (!draft || saving) return; const f = form();
   if (!f.item) { toast('Enter the item'); $('#f_i').focus(); return; } if (!f.date) { toast('Enter the date bought'); $('#f_d').focus(); return; }
+  if ($('#f_p').validity.badInput || f.price < 0) { toast('Check the price'); $('#f_p').focus(); return; }
   if (f.term === 'date' && !f.gEnd) { toast('Pick the date the guarantee ends'); $('#f_e').focus(); return; }
   saving = true; const d = draft, old = R.find(x => x.id === d.id), now = new Date().toISOString();
   try {
@@ -319,7 +324,7 @@ async function restore(inp) {
       const old = R.find(r => r.id === x.id); if (old && (old.updated || '') >= (x.updated || '')) continue;
       const ids = (Array.isArray(x.photos) ? x.photos : []).filter(p => ok(p) && pic((j.photos || {})[p])), ps = [];
       for (const p of ids) ps.push({ id: p, blob: await (await fetch(j.photos[p])).blob() });
-      const r = { id: x.id, item: String(x.item), vendor: String(x.vendor || ''), date: x.date, term: TERMS.some(t => t[0] === x.term) ? x.term : '', gEnd: isDay(x.gEnd) ? x.gEnd : '', filed: !!x.filed, where: String(x.where || ''), photos: ids, thumb: ids.length && pic(x.thumb) ? x.thumb : '', added: String(x.added || ''), updated: String(x.updated || '') };
+      const r = { id: x.id, item: String(x.item), spec: String(x.spec || ''), price: typeof x.price === 'number' && x.price >= 0 ? x.price : '', vendor: String(x.vendor || ''), date: x.date, term: TERMS.some(t => t[0] === x.term) ? x.term : '', gEnd: isDay(x.gEnd) ? x.gEnd : '', filed: !!x.filed, where: String(x.where || ''), photos: ids, thumb: ids.length && pic(x.thumb) ? x.thumb : '', added: String(x.added || ''), updated: String(x.updated || '') };
       await tx((rs, st) => { rs.put(r); ps.forEach(p => st.put(p)); if (old) old.photos.filter(p => !ids.includes(p)).forEach(p => st.delete(p)); });
       if (old) { Object.assign(old, r); u++; } else { R.push(r); a++; }
     }
@@ -328,8 +333,8 @@ async function restore(inp) {
 }
 function exportCsv() {
   const cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  const rows = [['Item', 'Vendor', 'Date', 'Guarantee', 'Guarantee ends', 'Copy filed', 'Where filed', 'Photos']];
-  R.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach(r => { const g = guar(r); rows.push([r.item, r.vendor, r.date, { in: 'In guarantee', out: 'Expired', none: 'None' }[g.s], r.term === 'life' ? 'Lifetime' : g.end, r.filed ? 'Yes' : 'No', r.where, r.photos.length]); });
+  const rows = [['Item', 'Specification', 'Price (£)', 'Vendor', 'Date', 'Guarantee', 'Guarantee ends', 'Copy filed', 'Where filed', 'Photos']];
+  R.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach(r => { const g = guar(r); rows.push([r.item, r.spec || '', typeof r.price === 'number' ? r.price.toFixed(2) : '', r.vendor, r.date, { in: 'In guarantee', out: 'Expired', none: 'None' }[g.s], r.term === 'life' ? 'Lifetime' : g.end, r.filed ? 'Yes' : 'No', r.where, r.photos.length]); });
   saveFile('receipts-' + today() + '.csv', new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
 }
 
