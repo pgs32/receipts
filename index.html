@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f5d62">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Receipts and guarantees, with photos">
+<title>Receipts</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#f5efe0;--card:#fffaf0;--ink:#2e2a22;--muted:#776c5b;--line:#e3d8c0;--acc:#2f5d62;--chip:#ece3cc;--green:#3f7a33;--red:#b3261e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+header{position:sticky;top:0;z-index:20;background:var(--acc);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 10px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+header h1{font-size:1.15rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:.95rem;white-space:nowrap}
+header .back{font-size:1.3rem;padding:4px 12px}
+main{padding:12px 12px calc(90px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav a{flex:1;text-align:center;padding:7px 0 6px;color:var(--muted);text-decoration:none;font-size:.75rem;font-weight:600}
+nav a span{display:block;font-size:1.25rem;line-height:1.25;filter:grayscale(.6);opacity:.75}
+nav a.on{color:var(--acc)}nav a.on span{filter:none;opacity:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+h2{font-size:1.3rem;margin:0 0 2px;overflow-wrap:anywhere}h3{font-size:1rem;margin:0 0 8px;color:var(--acc)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:.92rem;color:var(--ink)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}.btn.danger{background:#fff;border-color:var(--red);color:var(--red)}
+.btn.block{display:flex;width:100%}.btn:disabled{opacity:.45}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mt{margin-top:8px}
+input,select{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:44px}
+label{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 4px;font-weight:600}
+label.tick{display:flex;gap:10px;align-items:center;font-size:.95rem;color:var(--ink);padding:6px 0}label.tick input{width:22px;height:22px;min-height:0;flex:none}
+.muted{color:var(--muted);font-size:.85rem}.center{text-align:center}.hint{font-size:.8rem;color:var(--muted);margin:6px 0 0}
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;margin:8px 0;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1;border:0;background:none;padding:8px 6px;border-radius:8px;font-size:.82rem;white-space:nowrap}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:700}
+.rc{display:flex;gap:12px;align-items:center;width:100%;text-align:left;cursor:pointer;border-left:6px solid var(--line)}
+.rc.g-in{border-left-color:var(--green)}.rc.g-out{border-left-color:var(--red)}
+.th{width:62px;height:76px;flex:none;border-radius:8px;border:1px solid var(--line);background:var(--chip);object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:1.6rem}
+.rc>div:last-child{min-width:0;flex:1}.rc b{overflow-wrap:anywhere}
+.g{display:inline-block;border-radius:7px;padding:1px 8px;font-size:.78rem;font-weight:700;margin-top:4px;background:var(--chip);color:var(--ink)}
+.g.g-in{background:var(--green);color:#fff}.g.g-out{background:var(--red);color:#fff}
+.fl{font-size:.8rem;margin-top:3px;color:var(--muted)}
+.gbox{border-radius:12px;padding:12px;margin:10px 0;background:var(--chip);font-weight:700}.gbox small{display:block;font-weight:400}
+.gbox.g-in{background:var(--green);color:#fff}.gbox.g-out{background:var(--red);color:#fff}
+.res{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}.res dt{color:var(--muted)}.res dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.big{display:block;width:100%;max-height:60vh;object-fit:contain;background:#e9e0ca;border-radius:10px;cursor:zoom-in}
+.ph{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ph img{width:70px;height:86px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none}
+.ph div{flex:1;display:flex;flex-wrap:wrap;gap:6px}.ph .btn{padding:9px 10px;font-size:.85rem}
+.banner{background:#fde9c8;border:1px solid #e8c58a;border-radius:12px;padding:10px;margin-bottom:10px;font-size:.9rem}
+.empty{text-align:center;padding:40px 10px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2e2a22;color:#fff;padding:10px 16px;border-radius:10px;z-index:90;font-size:.9rem;max-width:90vw;text-align:center}
+.ov{position:fixed;inset:0;z-index:60;background:#1c211f;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.ov .top,.ov .bot{display:flex;gap:8px;padding:10px;align-items:center}.ov .bot button,.ov .top button{flex:1;background:#39423f;border:0;color:#fff;border-radius:10px;padding:12px 6px;font-size:.92rem}.ov button.go{background:#4f8f96}
+.ov .top b{flex:1;text-align:center}.ov .top button{flex:none;padding:10px 14px}
+#stage{flex:1;position:relative;overflow:hidden;touch-action:none;margin:14px}
+#cv{position:absolute}
+#crop{position:absolute;border:2px solid #fff;box-shadow:0 0 0 4000px rgba(0,0,0,.55);touch-action:none;cursor:move}
+#crop i{position:absolute;width:44px;height:44px;touch-action:none}
+#crop i::after{content:'';position:absolute;left:13px;top:13px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #4f8f96}
+#zoom{flex:1;overflow:auto;display:flex}#zoom img{margin:auto;max-width:100%;max-height:100%}#zoom img.full{max-width:none;max-height:none;width:220%}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main id="main"></main>
+<nav><a href="#list" data-t="list"><span>🧾</span>Receipts</a><a href="#data" data-t="data"><span>💾</span>Data</a></nav>
+<script>
+'use strict';
+const VERSION = '2026-12-29.1';
+const $ = s => document.querySelector(s), main = $('#main');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, '0');
+const isoDay = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => isoDay(new Date());
+const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtD = s => s ? parseDay(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s || '');
+const opts = (l, sel) => l.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
+function toast(m, ms = 2400) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function saveFile(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+
+/* ---------- storage: details and photos in IndexedDB ---------- */
+let db, R = [];
+const reqP = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+function openDb() { return new Promise((ok, no) => { const q = indexedDB.open('receipts', 1); q.onupgradeneeded = () => { q.result.createObjectStore('receipts', { keyPath: 'id' }); q.result.createObjectStore('photos', { keyPath: 'id' }); }; q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+function tx(fn) { return new Promise((ok, no) => { const t = db.transaction(['receipts', 'photos'], 'readwrite'); t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error || new Error('Could not save')); fn(t.objectStore('receipts'), t.objectStore('photos')); }); }
+const getPhoto = id => reqP(db.transaction('photos').objectStore('photos').get(id));
+const failed = e => alert(e && e.name === 'QuotaExceededError' ? 'There is not enough free space on this phone to save that.' : 'Could not save: ' + (e && e.message || e));
+let ui = { sort: 'date-desc', filter: 'all', q: '' };
+try { Object.assign(ui, JSON.parse(localStorage.getItem('receipts.ui')) || {}); ui.q = ''; } catch (e) {}
+const saveUi = () => { try { localStorage.setItem('receipts.ui', JSON.stringify(ui)); } catch (e) {} };
+let lastBackup = ''; try { lastBackup = localStorage.getItem('receipts.backup') || ''; } catch (e) {}
+
+/* ---------- guarantees ---------- */
+const TERMS = [['', 'No guarantee'], ['6', '6 months'], ['12', '1 year'], ['24', '2 years'], ['36', '3 years'], ['60', '5 years'], ['84', '7 years'], ['120', '10 years'], ['life', 'Lifetime'], ['date', 'Pick the end date']];
+function addMonths(s, n) { const d = parseDay(s), t = new Date(d.getFullYear(), d.getMonth() + n, 1); t.setDate(Math.min(d.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())); return isoDay(t); }
+const endOf = r => r.term === 'date' ? r.gEnd || '' : /^\d+$/.test(r.term) && isDay(r.date) ? addMonths(r.date, +r.term) : '';
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+function span(a, b) { // whole time between two days
+  const days = Math.round((parseDay(b) - parseDay(a)) / 864e5); if (days < 60) return plural(days, 'day');
+  let m = 0; while (addMonths(a, m + 1) <= b) m++; const y = Math.floor(m / 12); return [y ? plural(y, 'year') : '', m % 12 ? plural(m % 12, 'month') : ''].filter(Boolean).join(' ');
+}
+function guar(r) { // the end date itself still counts as in guarantee
+  if (r.term === 'life') return { s: 'in', end: '9999-12-31', short: 'In guarantee – lifetime', more: 'Lifetime guarantee' };
+  const end = endOf(r), t = today(); if (!end) return { s: 'none', end: '', short: 'No guarantee', more: '' };
+  return end >= t ? { s: 'in', end, short: 'In guarantee until ' + fmtD(end), more: end === t ? 'Last day today' : span(t, end) + ' left' } : { s: 'out', end, short: 'Expired ' + fmtD(end), more: span(end, t) + ' ago' };
+}
+
+/* ---------- router ---------- */
+let draft = null, dirty = false, stay = false, lastHash = '';
+const go = h => { location.hash = h; };
+const back = () => history.length > 1 ? history.back() : go('list');
+function setHeader(t, o = {}) { $('#hdr').innerHTML = (o.back ? '<button class="back" onclick="back()" aria-label="Back">‹</button>' : '') + `<h1>${esc(t)}</h1>` + (o.actions || []).map(([l, f]) => `<button onclick="${f}">${l}</button>`).join(''); }
+let urls = []; const urlOf = b => { const u = URL.createObjectURL(b); urls.push(u); return u; };
+function render() {
+  const h = location.hash.slice(1) || 'list', [v, id] = h.split('/');
+  if (stay) { stay = false; return; }
+  if (dirty && h !== lastHash) { if (!confirm('Leave without saving this receipt?')) { stay = true; go(lastHash); return; } dirty = false; draft = null; }
+  const moved = h !== lastHash; lastHash = h; urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === (v === 'data' ? 'data' : 'list')));
+  ({ list: viewList, view: viewOne, edit: viewEdit, data: viewData }[v] || viewList)(id);
+  if (moved) window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', render);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && db && !ov && /^#?(list)?$/.test(location.hash)) listRows(); });
+
+/* ---------- list ---------- */
+function viewList() {
+  setHeader('Receipts', { actions: [['＋ Add', "go('edit/new')"]] });
+  const n = s => R.filter(r => guar(r).s === s).length;
+  const old = R.length && (!lastBackup || Date.now() - new Date(lastBackup) > 30 * 864e5);
+  main.innerHTML = `${old ? `<div class="banner">💾 ${lastBackup ? 'Last backup ' + fmtD(lastBackup.slice(0, 10)) + '.' : 'No backup yet.'} Your receipts are only on this phone. <a href="#data">Back up now</a></div>` : ''}
+    <input type="search" id="q" placeholder="Find by item or vendor…" aria-label="Find by item or vendor" value="${esc(ui.q)}" oninput="ui.q=this.value;listRows()">
+    <div class="seg">${[['all', 'All', R.length], ['in', 'In guarantee', n('in')], ['out', 'Expired', n('out')], ['none', 'None', n('none')]].map(([k, l, c]) => `<button class="${ui.filter === k ? 'on' : ''}" onclick="ui.filter='${k}';saveUi();viewList()">${l} ${c}</button>`).join('')}</div>
+    <select aria-label="Sort by" onchange="ui.sort=this.value;saveUi();listRows()">${opts([['date-desc', 'Sort: date, newest first'], ['date-asc', 'Sort: date, oldest first'], ['guarantee', 'Sort: in guarantee first, ending soonest'], ['item', 'Sort: item A–Z']], ui.sort)}</select>
+    <div id="rows" class="mt"></div>`;
+  listRows();
+}
+function listRows() {
+  if (!$('#rows')) return;
+  const w = ui.q.toLowerCase().trim().split(/\s+/).filter(Boolean), rank = { in: 0, out: 1, none: 2 };
+  const l = R.map(r => ({ r, g: guar(r) })).filter(({ r, g }) => (ui.filter === 'all' || g.s === ui.filter) && w.every(x => (r.item + ' ' + r.vendor).toLowerCase().includes(x)));
+  const byDate = (a, b) => b.r.date.localeCompare(a.r.date) || a.r.item.localeCompare(b.r.item);
+  l.sort({ 'date-desc': byDate, 'date-asc': (a, b) => -byDate(a, b), item: (a, b) => a.r.item.localeCompare(b.r.item) || byDate(a, b),
+    guarantee: (a, b) => rank[a.g.s] - rank[b.g.s] || (a.g.s === 'in' ? a.g.end.localeCompare(b.g.end) : a.g.s === 'out' ? b.g.end.localeCompare(a.g.end) : 0) || byDate(a, b) }[ui.sort] || byDate);
+  $('#rows').innerHTML = l.map(({ r, g }) => `<button class="card rc g-${g.s}" onclick="go('view/${r.id}')">${r.thumb ? `<img class="th" src="${r.thumb}" alt="">` : '<div class="th" aria-hidden="true">🧾</div>'}
+      <div><b>${esc(r.item)}</b><div class="muted">${[r.vendor && esc(r.vendor), fmtD(r.date)].filter(Boolean).join(' · ')}</div><span class="g g-${g.s}">${g.short}</span>
+      <div class="fl">${r.filed ? '🗂 Copy filed' + (r.where ? ': ' + esc(r.where) : '') : 'No copy filed'}</div></div></button>`).join('')
+    || (R.length ? '<div class="empty">Nothing matches.</div>' : '<div class="empty">🧾<br>No receipts yet.<br><button class="btn primary mt" onclick="go(\'edit/new\')">＋ Add your first receipt</button></div>');
+}
+
+/* ---------- one receipt ---------- */
+async function viewOne(id) {
+  const r = R.find(x => x.id === id); if (!r) { go('list'); return; }
+  setHeader('Receipt', { back: 1, actions: [['✏️ Edit', `go('edit/${id}')`]] });
+  const g = guar(r);
+  main.innerHTML = `<div class="card"><h2>${esc(r.item)}</h2><div class="gbox g-${g.s}">${g.short}${g.more ? `<small>${g.more}</small>` : ''}</div>
+      <dl class="res"><dt>Vendor</dt><dd>${esc(r.vendor) || '–'}</dd><dt>Date</dt><dd>${fmtD(r.date)}</dd><dt>Paper copy</dt><dd>${r.filed ? '🗂 Kept and filed' + (r.where ? '<br>' + esc(r.where) : '') : 'Not filed'}</dd></dl></div>
+    <div id="phs"></div><button class="btn danger block" onclick="delOne('${id}')">🗑 Delete receipt</button>`;
+  const ps = (await Promise.all(r.photos.map(getPhoto))).filter(Boolean); if (location.hash !== '#view/' + id || !$('#phs')) return;
+  $('#phs').innerHTML = ps.map((p, i) => `<div class="card"><img class="big" src="${urlOf(p.blob)}" alt="Receipt photo ${i + 1}" onclick="zoom(this.src)">
+      <div class="grid2 mt"><button class="btn" onclick="editSaved('${id}','${p.id}')">✂️ Trim / rotate</button><button class="btn" onclick="dlPhoto('${id}','${p.id}',${ps.length > 1 ? i + 1 : 0})">⬇️ Download</button></div></div>`).join('')
+    || `<div class="card center muted">No photo. <button class="btn" onclick="go('edit/${id}')">📷 Add one</button></div>`;
+}
+async function delOne(id) {
+  const r = R.find(x => x.id === id); if (!confirm(`Delete the receipt for "${r.item}" and its photos?`)) return;
+  try { await tx((rs, ps) => { rs.delete(id); r.photos.forEach(p => ps.delete(p)); }); } catch (e) { failed(e); return; }
+  R = R.filter(x => x.id !== id); toast('Deleted'); go('list');
+}
+async function dlPhoto(id, pid, n) {
+  const r = R.find(x => x.id === id), p = await getPhoto(pid);
+  saveFile([r.vendor, r.item, r.date].filter(Boolean).join(' ').replace(/[^\p{L}\p{N} ._-]+/gu, '').replace(/\s+/g, '-') + (n ? '-' + n : '') + '.jpg', p.blob); toast('Photo downloaded');
+}
+async function editSaved(id, pid) {
+  const r = R.find(x => x.id === id), p = await getPhoto(pid), b = await photoEditor(p.blob); if (!b) return;
+  const v = { ...r, updated: new Date().toISOString() };
+  try { if (r.photos[0] === pid) v.thumb = await thumbOf(b); await tx((rs, ps) => { ps.put({ id: pid, blob: b }); rs.put(v); }); } catch (e) { failed(e); return; }
+  Object.assign(r, v); toast('Photo saved'); if (location.hash === '#view/' + id) viewOne(id);
+}
+
+/* ---------- add / edit ---------- */
+async function viewEdit(id) {
+  const isNew = id === 'new', r = isNew ? null : R.find(x => x.id === id); if (!isNew && !r) { go('list'); return; }
+  setHeader(isNew ? 'Add receipt' : 'Edit receipt', { back: 1, actions: [['💾 Save', 'saveOne()']] }); main.innerHTML = '';
+  const ps = r ? (await Promise.all(r.photos.map(getPhoto))).filter(Boolean) : [];
+  if (location.hash !== '#edit/' + id) return;
+  draft = { id: isNew ? uid() : id, isNew, photos: ps };
+  const x = r || { item: '', vendor: '', date: today(), term: '', gEnd: '', filed: false, where: '' };
+  main.innerHTML = `<div class="card"><h3>Photo of the receipt</h3><div id="dph"></div>
+      <div class="grid2 mt"><button class="btn primary" onclick="$('#cam').click()">📷 Take photo</button><button class="btn" onclick="$('#gal').click()">🖼 Choose photo</button></div>
+      <input type="file" id="cam" accept="image/*" capture="environment" hidden onchange="addPhotos(this)"><input type="file" id="gal" accept="image/*" multiple hidden onchange="addPhotos(this)"></div>
+    <div class="card" oninput="dirty=true;gShow()">
+      <label for="f_i" style="margin-top:0">Item *</label><input id="f_i" value="${esc(x.item)}" autocapitalize="sentences">
+      <label for="f_v">Vendor</label><input id="f_v" list="vl" value="${esc(x.vendor)}"><datalist id="vl">${[...new Set(R.map(y => y.vendor).filter(Boolean))].sort().map(v => `<option value="${esc(v)}">`).join('')}</datalist>
+      <div class="grid2"><div><label for="f_d">Date bought *</label><input id="f_d" type="date" value="${x.date}"></div>
+      <div><label for="f_g">Guarantee</label><select id="f_g">${opts(TERMS, x.term)}</select></div></div>
+      <div id="f_eb"><label for="f_e">Guarantee ends</label><input id="f_e" type="date" value="${esc(x.gEnd || '')}"></div><div id="f_s"></div>
+      <label class="tick mt"><input id="f_f" type="checkbox" ${x.filed ? 'checked' : ''}> Copy of the receipt kept and filed</label>
+      <div id="f_wb"><label for="f_w">Where it's filed <span class="muted">(optional)</span></label><input id="f_w" value="${esc(x.where || '')}" placeholder="e.g. Blue folder, kitchen"></div></div>
+    <button class="btn primary block" onclick="saveOne()">💾 Save receipt</button>`;
+  gShow(); drawDraft();
+}
+function form() { return { item: $('#f_i').value.trim(), vendor: $('#f_v').value.trim(), date: $('#f_d').value, term: $('#f_g').value, gEnd: $('#f_g').value === 'date' ? $('#f_e').value : '', filed: $('#f_f').checked, where: $('#f_f').checked ? $('#f_w').value.trim() : '' }; }
+function gShow() { const f = form(), g = guar(f); $('#f_eb').hidden = f.term !== 'date'; $('#f_wb').hidden = !f.filed; $('#f_s').innerHTML = g.s === 'none' ? '' : `<span class="g g-${g.s}">${g.short}</span>`; }
+function drawDraft() {
+  $('#dph').innerHTML = draft.photos.map((p, i) => `<div class="ph"><img src="${urlOf(p.blob)}" alt="Photo ${i + 1}"><div><button class="btn" onclick="trimDraft('${p.id}')">✂️ Trim / rotate</button><button class="btn danger" onclick="dropDraft('${p.id}')">🗑 Remove</button></div></div>`).join('') || '<p class="muted" style="margin:0">No photo yet.</p>';
+}
+async function addPhotos(inp) {
+  const fs = [...inp.files]; inp.value = ''; if (!fs.length || !draft) return; const d = draft; let last;
+  for (const f of fs) { try { last = { id: uid(), blob: await shrink(f) }; d.photos.push(last); dirty = true; } catch (e) { toast('That picture could not be opened'); } }
+  if (draft !== d || !$('#dph')) return; drawDraft(); if (fs.length === 1 && last) trimDraft(last.id);
+}
+async function trimDraft(pid) { const d = draft, p = d.photos.find(x => x.id === pid), b = await photoEditor(p.blob); if (b && draft === d) { p.blob = b; dirty = true; drawDraft(); } }
+function dropDraft(pid) { if (!confirm('Remove this photo?')) return; draft.photos = draft.photos.filter(p => p.id !== pid); dirty = true; drawDraft(); }
+let saving = false;
+async function saveOne() {
+  if (!draft || saving) return; const f = form();
+  if (!f.item) { toast('Enter the item'); $('#f_i').focus(); return; } if (!f.date) { toast('Enter the date bought'); $('#f_d').focus(); return; }
+  if (f.term === 'date' && !f.gEnd) { toast('Pick the date the guarantee ends'); $('#f_e').focus(); return; }
+  saving = true; const d = draft, old = R.find(x => x.id === d.id), now = new Date().toISOString();
+  try {
+    const r = { ...f, id: d.id, photos: d.photos.map(p => p.id), thumb: d.photos[0] ? await thumbOf(d.photos[0].blob) : '', added: old ? old.added : now, updated: now };
+    await tx((rs, ps) => { rs.put(r); d.photos.forEach(p => ps.put({ id: p.id, blob: p.blob })); if (old) old.photos.filter(p => !r.photos.includes(p)).forEach(p => ps.delete(p)); });
+    if (old) Object.assign(old, r); else R.push(r);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    dirty = false; draft = null; toast('Saved'); if (d.isNew) { location.replace('#view/' + r.id); } else back();
+  } catch (e) { failed(e); } finally { saving = false; }
+}
+
+/* ---------- pictures ---------- */
+function loadImg(blob) { return new Promise((ok, no) => { const u = URL.createObjectURL(blob), i = new Image(); i.onload = () => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 1000); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('Not a picture')); }; i.src = u; }); }
+const toBlob = (c, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('Could not process the picture')), 'image/jpeg', q));
+function scaled(i, max) { const w = i.naturalWidth || i.width, h = i.naturalHeight || i.height, k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); return c; }
+const shrink = async f => toBlob(scaled(await loadImg(f), 2400), .88);
+const thumbOf = async b => scaled(await loadImg(b), 240).toDataURL('image/jpeg', .75);
+
+/* ---------- full-screen layers: the phone's back button closes them ---------- */
+let ov = null;
+function openOv(html, onClose) { const e = document.createElement('div'); e.className = 'ov'; e.innerHTML = html; document.body.appendChild(e); document.body.style.overflow = 'hidden'; ov = { e, onClose }; history.pushState({ ov: 1 }, ''); return e; }
+const closeOv = () => history.back();
+window.addEventListener('popstate', () => { if (!ov) return; const o = ov; ov = null; o.e.remove(); document.body.style.overflow = ''; o.onClose && o.onClose(); });
+function zoom(src) { openOv(`<div class="top"><b>Tap the photo to zoom</b><button onclick="closeOv()">✕ Close</button></div><div id="zoom"><img src="${src}" alt="Receipt" onclick="this.classList.toggle('full')"></div>`); }
+
+let pe = null; // photo editor: working canvas and trim box (fractions of the picture)
+function photoEditor(blob) {
+  return new Promise(async done => {
+    let img; try { img = await loadImg(blob); } catch (e) { toast('That picture could not be opened'); done(null); return; }
+    pe = { cv: scaled(img, 2400), crop: { x: 0, y: 0, w: 1, h: 1 }, out: null, turned: false };
+    openOv(`<div class="top"><button onclick="closeOv()">Cancel</button><b>Drag the corners to trim</b><button class="go" id="peOk" onclick="peApply()">✓ Done</button></div>
+      <div id="stage"><div id="crop">${['nw', 'ne', 'sw', 'se', 'n', 's', 'w', 'e'].map(d => `<i data-d="${d}" style="${/n/.test(d) ? 'top:-22px' : /s/.test(d) ? 'bottom:-22px' : 'top:calc(50% - 22px)'};${/w/.test(d) ? 'left:-22px' : /e/.test(d) ? 'right:-22px' : 'left:calc(50% - 22px)'}"></i>`).join('')}</div></div>
+      <div class="bot"><button onclick="peTurn(-1)">↺ Left</button><button onclick="peTurn(1)">↻ Right</button><button onclick="pe.crop={x:0,y:0,w:1,h:1};peBox()">Reset trim</button></div>`, () => { window.removeEventListener('resize', peDraw); const o = pe.out; pe = null; done(o); });
+    window.addEventListener('resize', peDraw); peDraw(); peDrag($('#crop'));
+  });
+}
+function peDraw() {
+  if (!pe) return; const s = $('#stage'), k = Math.min(s.clientWidth / pe.cv.width, s.clientHeight / pe.cv.height), w = pe.cv.width * k, h = pe.cv.height * k;
+  Object.assign(pe, { w, h, l: (s.clientWidth - w) / 2, t: (s.clientHeight - h) / 2 });
+  const o = $('#cv'); if (o) o.remove(); pe.cv.id = 'cv'; pe.cv.style.cssText = `left:${pe.l}px;top:${pe.t}px;width:${w}px;height:${h}px`; s.prepend(pe.cv); peBox();
+}
+function peBox() { const c = pe.crop; $('#crop').style.cssText = `left:${pe.l + c.x * pe.w}px;top:${pe.t + c.y * pe.h}px;width:${c.w * pe.w}px;height:${c.h * pe.h}px`; }
+function peDrag(box) {
+  let st = null; const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  box.onpointerdown = e => { e.preventDefault(); st = { d: e.target.dataset.d || '', x: e.clientX, y: e.clientY, c: { ...pe.crop } }; box.setPointerCapture(e.pointerId); };
+  box.onpointermove = e => {
+    if (!st || !pe) return; const dx = (e.clientX - st.x) / pe.w, dy = (e.clientY - st.y) / pe.h, c = { ...st.c }, m = .05;
+    if (!st.d) { c.x = lim(c.x + dx, 0, 1 - c.w); c.y = lim(c.y + dy, 0, 1 - c.h); }
+    if (st.d.includes('w')) { const r = c.x + c.w; c.x = lim(c.x + dx, 0, r - m); c.w = r - c.x; } if (st.d.includes('e')) c.w = lim(c.w + dx, m, 1 - c.x);
+    if (st.d.includes('n')) { const b = c.y + c.h; c.y = lim(c.y + dy, 0, b - m); c.h = b - c.y; } if (st.d.includes('s')) c.h = lim(c.h + dy, m, 1 - c.y);
+    pe.crop = c; peBox();
+  };
+  box.onpointerup = box.onpointercancel = () => { st = null; };
+}
+function peTurn(dir) {
+  const s = pe.cv, n = document.createElement('canvas'); n.width = s.height; n.height = s.width; const x = n.getContext('2d');
+  x.translate(n.width / 2, n.height / 2); x.rotate(dir * Math.PI / 2); x.drawImage(s, -s.width / 2, -s.height / 2);
+  const c = pe.crop; pe.crop = dir > 0 ? { x: 1 - c.y - c.h, y: c.x, w: c.h, h: c.w } : { x: c.y, y: 1 - c.x - c.w, w: c.h, h: c.w }; s.remove(); pe.cv = n; pe.turned = true; peDraw();
+}
+async function peApply() {
+  const p = pe, c = p.crop, whole = c.w > .999 && c.h > .999; if (whole && !p.turned) { closeOv(); return; } $('#peOk').disabled = true;
+  const o = document.createElement('canvas'), W = p.cv.width, H = p.cv.height; o.width = Math.max(1, Math.round(c.w * W)); o.height = Math.max(1, Math.round(c.h * H));
+  o.getContext('2d').drawImage(p.cv, Math.round(c.x * W), Math.round(c.y * H), o.width, o.height, 0, 0, o.width, o.height);
+  try { p.out = await toBlob(o, .9); } catch (e) { toast(e.message); } if (pe === p) closeOv();
+}
+
+/* ---------- data ---------- */
+async function viewData() {
+  setHeader('Data');
+  main.innerHTML = `<div class="card"><h3>Back up &amp; restore</h3><p class="muted" style="margin-top:0">Receipts and photos are kept only on this phone. A backup holds both. Keep a copy somewhere else, such as Google Drive.</p>
+      <button class="btn primary block" id="bk" onclick="backup()" ${R.length ? '' : 'disabled'}>⬇️ Download backup</button>
+      <p class="hint">${lastBackup ? 'Last backup ' + fmtD(lastBackup.slice(0, 10)) : 'No backup yet'}</p>
+      <label for="rf">Restore from a backup</label><input type="file" id="rf" accept=".json,application/json" onchange="restore(this)"><p class="hint">Adds what is missing and updates older copies. Nothing is removed.</p></div>
+    <div class="card"><h3>Export</h3><button class="btn block" onclick="exportCsv()" ${R.length ? '' : 'disabled'}>List for Excel or Google Sheets (.csv)</button></div>
+    <p class="muted center">Receipts · version ${VERSION}<br>${plural(R.length, 'receipt')} · ${plural(R.reduce((t, r) => t + r.photos.length, 0), 'photo')}<span id="used"></span></p>`;
+  try { const e = await navigator.storage.estimate(); if ($('#used')) $('#used').textContent = ` · about ${Math.max(1, Math.round(e.usage / 1e6))} MB used`; } catch (e) {}
+}
+const toData = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(b); });
+async function backup() {
+  $('#bk').disabled = true; toast('Preparing backup…');
+  try {
+    const parts = [`{"app":"receipts","version":${JSON.stringify(VERSION)},"exported":${JSON.stringify(new Date().toISOString())},"receipts":${JSON.stringify(R)},"photos":{`]; let first = true;
+    for (const id of R.flatMap(r => r.photos)) { const p = await getPhoto(id); if (p) { parts.push((first ? '' : ',') + JSON.stringify(id) + ':' + JSON.stringify(await toData(p.blob))); first = false; } }
+    parts.push('}}'); saveFile('receipts-backup-' + today() + '.json', new Blob(parts, { type: 'application/json' }));
+    lastBackup = new Date().toISOString(); try { localStorage.setItem('receipts.backup', lastBackup); } catch (e) {}
+    toast('Backup downloaded');
+  } catch (e) { alert('The backup failed: ' + e.message); } if (location.hash === '#data') viewData();
+}
+async function restore(inp) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return; let j;
+  try { j = JSON.parse(await f.text()); if (j.app !== 'receipts' || !Array.isArray(j.receipts)) throw 0; } catch (e) { toast('That is not a Receipts backup'); return; }
+  const ok = s => /^[\w-]{1,40}$/.test(s || ''), pic = s => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s || ''); let a = 0, u = 0, bad = 0;
+  try {
+    for (const x of j.receipts) {
+      if (!x || !ok(x.id) || !x.item || !isDay(x.date)) { bad++; continue; }
+      const old = R.find(r => r.id === x.id); if (old && (old.updated || '') >= (x.updated || '')) continue;
+      const ids = (Array.isArray(x.photos) ? x.photos : []).filter(p => ok(p) && pic((j.photos || {})[p])), ps = [];
+      for (const p of ids) ps.push({ id: p, blob: await (await fetch(j.photos[p])).blob() });
+      const r = { id: x.id, item: String(x.item), vendor: String(x.vendor || ''), date: x.date, term: TERMS.some(t => t[0] === x.term) ? x.term : '', gEnd: isDay(x.gEnd) ? x.gEnd : '', filed: !!x.filed, where: String(x.where || ''), photos: ids, thumb: ids.length && pic(x.thumb) ? x.thumb : '', added: String(x.added || ''), updated: String(x.updated || '') };
+      await tx((rs, st) => { rs.put(r); ps.forEach(p => st.put(p)); if (old) old.photos.filter(p => !ids.includes(p)).forEach(p => st.delete(p)); });
+      if (old) { Object.assign(old, r); u++; } else { R.push(r); a++; }
+    }
+  } catch (e) { failed(e); }
+  toast(`Restored: ${a} new, ${u} updated${bad ? `, ${bad} skipped` : ''}`, 4000); viewData();
+}
+function exportCsv() {
+  const cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const rows = [['Item', 'Vendor', 'Date', 'Guarantee', 'Guarantee ends', 'Copy filed', 'Where filed', 'Photos']];
+  R.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach(r => { const g = guar(r); rows.push([r.item, r.vendor, r.date, { in: 'In guarantee', out: 'Expired', none: 'None' }[g.s], r.term === 'life' ? 'Lifetime' : g.end, r.filed ? 'Yes' : 'No', r.where, r.photos.length]); });
+  saveFile('receipts-' + today() + '.csv', new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+}
+
+/* ---------- start ---------- */
+(async () => {
+  try { db = await openDb(); R = await reqP(db.transaction('receipts').objectStore('receipts').getAll()); render(); if (location.protocol === 'content:') throw 0; }
+  catch (e) { setHeader('Receipts'); main.innerHTML = '<div class="banner"><b>Receipts cannot be saved when the app is opened this way.</b><br>Open it from its web address in Chrome instead. The steps are in the README on GitHub.</div>'; }
+})();
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
