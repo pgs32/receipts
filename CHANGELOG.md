@@ -1,5 +1,8 @@
 # Receipts – changelog
 
+## 2026-12-31.1
+- Homebox link in the bottom bar, opening in a new tab
+
 ## 2026-12-29.3
 - Calendar tab: a month at a time, marking the days items were bought and the days guarantees end; tap a day for its receipts, and jump to the next guarantee to end
 
